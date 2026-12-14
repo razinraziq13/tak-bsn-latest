@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tak-bsn-latest",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-14",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tak-bsn-latest-saves",
+      "database_id": "0be7b0ba-3e80-4b6a-a616-0bf6b8858186",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
