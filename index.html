@@ -2659,10 +2659,18 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
      KAMERA & PAPARAN
      ========================================================= */
   function resize() {
-    const cv = G.cv; const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    cv.width = Math.max(1, Math.round(window.innerWidth * dpr)); cv.height = Math.max(1, Math.round(window.innerHeight * dpr));
-    G.zoom = Math.max(1, Math.floor(Math.min(cv.width, cv.height) / (T * 11)));
+    const cv = G.cv;
+    const width = cv.clientWidth, height = cv.clientHeight;
+    if (!width || !height) return false;
+    const scale = Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(4500000 / (width * height)));
+    const bufferWidth = Math.max(1, Math.round(width * scale));
+    const bufferHeight = Math.max(1, Math.round(height * scale));
+    if (cv.width === bufferWidth && cv.height === bufferHeight) return false;
+    cv.width = bufferWidth;
+    cv.height = bufferHeight;
+    G.zoom = Math.max(1, Math.floor(Math.min(bufferWidth, bufferHeight) / (T * 11)));
     G.ctx.imageSmoothingEnabled = false;
+    return true;
   }
   function viewSize() { return { w: G.cv.width / G.zoom, h: G.cv.height / G.zoom }; }
   function clampCam(cx, cy) {
@@ -4332,9 +4340,9 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
     const st = { k: k0, phaseHp: BOSS_HP_PER, lives: BOSS_LIVES, losses: 0, help: false, orbs: 0, busy: true, q: null, used: {}, sim: null, asked: 0, shieldUsed: [0,0,0] };
     const fx = { shake: 0, flash: 0, laser: 0, parts: [] };
     const musuh = D.CONFIG.names.musuh;
-    host.innerHTML = '<div class="by-shell"><div class="by-top"><div class="by-hp">BAYANG <span class="by-segs"></span></div><strong class="by-progress"></strong><div class="by-hearts" aria-label="Nyawa"></div><span class="by-vest" hidden></span></div><div class="by-question" aria-live="polite"></div><div class="by-dpad" aria-label="Kawalan arah"><button data-dir="u" aria-label="Atas">▲</button><button data-dir="l" aria-label="Kiri">◀</button><button data-dir="r" aria-label="Kanan">▶</button><button data-dir="d" aria-label="Bawah">▼</button></div><div class="by-arena"><canvas width="'+ARENA.W*3+'" height="'+ARENA.H*3+'"></canvas></div><div class="by-actions"><button type="button" class="by-full" aria-label="Skrin penuh">⛶</button><button type="button" class="by-pause" aria-pressed="false">Ⅱ <small>JEDA</small></button><button type="button" class="by-quit">KELUAR</button></div><div class="by-ctl"><span class="by-guide"></span><span class="by-help">Mod bantuan</span></div><div class="by-over" hidden></div></div>';
+    host.innerHTML = '<div class="by-shell"><div class="by-top"><div class="by-hp">BAYANG <span class="by-segs"></span></div><strong class="by-progress"></strong><div class="by-hearts" aria-label="Nyawa"></div><span class="by-vest" hidden></span></div><div class="by-question" aria-live="polite"></div><div class="by-dpad" aria-label="Kawalan arah"><button data-dir="u" aria-label="Atas">▲</button><button data-dir="l" aria-label="Kiri">◀</button><button data-dir="r" aria-label="Kanan">▶</button><button data-dir="d" aria-label="Bawah">▼</button></div><div class="by-arena"><canvas width="'+ARENA.W*3+'" height="'+ARENA.H*3+'"></canvas></div><div class="by-actions"><button type="button" class="by-full fs-toggle" data-fs-icon="1" aria-label="Skrin penuh">⛶</button><button type="button" class="by-pause" aria-pressed="false">Ⅱ <small>JEDA</small></button><button type="button" class="by-quit">KELUAR</button></div><div class="by-ctl"><span class="by-guide"></span><span class="by-help">Mod bantuan</span></div><div class="by-over" hidden></div></div>';
     const cv = host.querySelector('canvas'), x = cv.getContext('2d'), over = host.querySelector('.by-over'); x.setTransform(3,0,0,3,0,0);x.imageSmoothingEnabled = false;
-    host.querySelector('.by-full').onclick=()=>window.TAKBSNMiniFullscreen?.();host.querySelector('.by-quit').onclick=()=>MG.askQuit();
+    host.querySelector('.by-quit').onclick=()=>MG.askQuit();
     const hud = () => {
       host.querySelector('.by-segs').innerHTML = [0, 1, 2].map((k) => '<span class="by-seg' + (k === st.k ? ' now' : '') + '">' + Array.from({length:BOSS_HP_PER},(_,i)=>i).map((i) => '<i class="' + ((k > st.k ? BOSS_HP_PER : k === st.k ? st.phaseHp : 0) > i ? 'on' : '') + '"></i>').join('') + '</span>').join('');
       host.querySelector('.by-hearts').innerHTML = Array.from({ length: BOSS_LIVES }, (_, i) => '<span class="' + (i < st.lives ? '' : 'lost') + '">♥</span>').join('');
@@ -4345,7 +4353,7 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
     const startPhase = (k) => {
       host.querySelector('.by-question').textContent='Kutip sasaran untuk membuka soalan.';st.k = k; st.phaseHp = BOSS_HP_PER - pools[k].filter(q=>st.used[q.id]).length; st.lives = BOSS_LIVES; st.orbs = 0; st.busy = true; st.sim = makeBossSim({ phase: k, help: st.help }); hud();
       card('<span class="eyebrow">FASA ' + (k + 1) + ' DARIPADA 3</span><h3>' + esc(BOSS_PHASES[k].name) + '</h3><p>' + esc(BOSS_PHASES[k].intro) + '</p><p>Jawab lima soalan dengan memilih kata nafi, jenis frasa atau alasan yang tepat. Serangan berhenti semasa menjawab.</p><div class="p-row end"><button type="button" class="btn gold" id="byGo">Mula</button></div>');
-      over.querySelector('#byGo').onclick = () => { window.TAKBSNMiniFullscreen?.(); Sfx.play('select'); over.hidden = true; st.busy = false; };
+      over.querySelector('#byGo').onclick = () => { Sfx.play('select'); over.hidden = true; st.busy = false; };
     };
     const openQ = () => {
       st.busy = true; const pool = pools[st.k]; let u = pool.find((q) => !st.used[q.id]); if (!u) return;
@@ -4404,7 +4412,7 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
     const tick = (now) => {
       if (!cv.isConnected) { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', kd); return; }
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      const paused = user || document.hidden || document.documentElement.classList.contains('phone-portrait') || !!document.querySelector('#panel .confirm');
+      const paused = user || document.hidden || !!document.querySelector('#panel .confirm');
       if (!paused) {
         if (!st.busy && st.sim) {
           let mv = { x: (keys.r ? 1 : 0) - (keys.l ? 1 : 0), y: (keys.d ? 1 : 0) - (keys.u ? 1 : 0) };
@@ -5290,7 +5298,7 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
   /* =========================================================
      INPUT: PAPAN KEKUNCI & SENTUHAN
      ========================================================= */
-  const isTouch = () => (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
+  const isTouch = () => navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches;
   function resetJoy() { G.joy.x = 0; G.joy.y = 0; G.joy.id = null; const k = $('#joyKnob'); if (k) k.style.transform = ''; }
   function setTouchVisible() {
     const el = $('#touch'); if (!el) return; const want = SET.touch === 'on' || (SET.touch === 'auto' && isTouch());
@@ -5385,7 +5393,9 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
     $('#tExit').onclick = () => exitGamePanel(true);
     $('#tMusic').onclick = () => { Sfx.init(); SET.sound=true; if(SET.musik===0) SET.musik=0.3; Store.save(SET_KEY,SET);applyAudio(); };
     document.addEventListener('pointerdown',()=>{if(!AUD.ctx || AUD.ctx.state==='suspended')Sfx.init();},{passive:true,capture:true});
-    window.addEventListener('resize', () => { resize(); if (G.mode === 'play') snapCamera(); setTouchVisible(); });
+    const fitWorld = () => { if (resize() && G.mode === 'play') snapCamera(); };
+    new ResizeObserver(fitWorld).observe(G.cv);
+    window.addEventListener('resize', () => { fitWorld(); setTouchVisible(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
     window.addEventListener('pagehide', saveGame);
   }
@@ -5422,7 +5432,6 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
     if (S.appointed && D.STAGES.some((st) => st.region === id)) queueComm('tiba-' + id);
   }
   function update(dt) {
-    if(document.documentElement.classList.contains('phone-portrait'))return;
     G.t += dt; Dialog.update(dt); Quiz.update(dt);
     if (G.mode === 'title') { updateCamera(dt); return; }
     if (G.mode !== 'play' || !S) return;
@@ -5768,7 +5777,7 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
     return '<div class="mgx-shell"><div class="mgx-top" id="mgxTop"><span class="mgx-q" id="mgxQ"></span></div><div class="mgx-playfield"><div class="mgx-stage" id="mgxStage">' +
       '<canvas id="mgxCanvas" width="' + W + '" height="' + H + '"></canvas>' +
       '<div class="mgx-flash" id="mgxFlash"></div><div class="mgx-toast" id="mgxToast"></div>' +
-      '<div class="mgx-modal" id="mgxModal" hidden></div></div></div><div class="mgx-hud" id="mgxHud"></div>' +
+      '</div></div><div class="mgx-modal" id="mgxModal" hidden></div><div class="mgx-hud" id="mgxHud"></div>' +
       '<div class="mgx-touch" id="mgxTouch"><div class="mgx-dpad"><button data-vb="up" aria-label="Atas">▲</button><button data-vb="left" aria-label="Kiri">◀</button><button data-vb="right" aria-label="Kanan">▶</button><button data-vb="down" aria-label="Bawah">▼</button></div>' +
       '<div class="mgx-right"><div class="mgx-toolbar"><button class="mgx-pausebtn" data-vb="pause" aria-label="Jeda" title="Jeda (Esc / P)">❚❚</button><button class="mgx-fs fs-toggle" data-fs-icon="1" aria-label="Skrin penuh">⛶</button></div>' +
       '<div class="mgx-ab"><button data-vb="alt" aria-label="Fungsi kedua">↻</button><button data-vb="act" aria-label="Tindakan">✓</button></div></div></div></div>';
@@ -5779,7 +5788,6 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
      ========================================================= */
   function Session(def, host, onExit) {
     const tr = Tracker(); const audio = Audio();
-    window.TAKBSNMiniFullscreen?.();
     host.innerHTML = overlayHTML();
     const $ = (s) => host.querySelector(s);
     const canvas = $('#mgxCanvas');canvas.width=W*3;canvas.height=H*3;const g=canvas.getContext('2d');g.setTransform(3,0,0,3,0,0);g.imageSmoothingEnabled=false;
@@ -5913,7 +5921,7 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
 
     /* ----- kitaran ----- */
     function begin(pr) {
-      window.TAKBSNMiniFullscreen?.(); if(game&&game.destroy)game.destroy(); audio.close(); lastResult=null; practice = pr; hideModal(); ctx = makeCtx(); MGX.debug.ctx = ctx;
+      if(game&&game.destroy)game.destroy(); audio.close(); lastResult=null; practice = pr; hideModal(); ctx = makeCtx(); MGX.debug.ctx = ctx;
       try { game = def.create(ctx); } catch (e) { console.error(e); showModal('<div class="mgx-card"><h2>Ralat</h2><p>Mini-game tidak dapat dimulakan.</p>' + btn('mgxBack2', 'Kembali', 'gold') + '</div>'); $('#mgxBack2').onclick = exit; return; }
       MGX.debug.game = game; hud(); state = 'count'; input.reset(); draw();
       countdown(3);
@@ -5940,7 +5948,6 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
     }
     function step(dt) {
       if (state !== 'play' || !ctx) return;
-      if (document.documentElement.classList.contains('phone-portrait')) { input.reset(); return; }
       if (input.pressed('pause') && !ctx.pausedFor) { pause(); return; }
       if (ctx.pausedFor === 'read') { if(ctx._readKeys)ctx._readKeys();draw();return; }
       if (ctx.pausedFor === 'feedback') { if (ctx._fbKeys) ctx._fbKeys(); draw(); return; }
@@ -8001,16 +8008,10 @@ window.addEventListener('keydown',e=>{if(root.hidden)return;if(e.key==='Escape')
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&audio&&!audio.paused){audio.pause();$('at-pause').textContent='Sambung';$('at-status').textContent='Audio dijeda';}});
 window.ATAcademy={open,sync,done:()=>saved.done,isOpen:()=>!root.hidden,syncAudio:()=>{if(audio)audio.muted=!!window.ATVoiceMuted;}};$('at-tutorial').onclick=open;sync();
 })();</script><script>if(window.ATRefreshTitle)window.ATRefreshTitle();</script>
-<style id="phone-landscape-css">/* TAK BSN – susun atur telefon melintang. Data, misi dan aset asal tidak diubah. */
+<style id="compact-layout-css">
 html,body{overscroll-behavior:none;}
-#rotateGate{display:none;position:fixed;inset:0;z-index:3000;background:#081127;color:#f6f8ff;align-items:center;justify-content:center;padding:24px;text-align:center;box-sizing:border-box;}
-#rotateGate .rotate-card{width:min(350px,100%);display:grid;justify-items:center;gap:14px;padding:22px;background:#14284c;border:2px solid #536e9b;border-radius:14px;box-sizing:border-box;}
-#rotateGate h2{margin:0;color:#f5b82e;font-family:var(--f-display);font-size:25px;}
-#rotateGate p{margin:0;line-height:1.45;font-size:15px;}
-html.phone-portrait #rotateGate{display:flex;}
 .fs-toggle{cursor:pointer;}
-.fs-note{font-size:12px;color:#b6c9e9;min-height:1em;}
-#landscapeToast{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);max-width:85%;padding:8px 14px;border:1px solid #f5b82e;background:#101d38;z-index:3100;color:white;font-size:13px;text-align:center;pointer-events:none;}
+#fullscreenNotice{position:fixed;bottom:max(12px,var(--safe-b));left:50%;transform:translateX(-50%);max-width:85%;padding:8px 14px;border:1px solid #f5b82e;background:#101d38;z-index:3100;color:white;font-size:13px;text-align:center;pointer-events:none;}
 /* A common arena wrapper preserves 16:9 and the canvas pointer coordinate mapping. */
 .mgx-playfield{width:100%;min-width:0;min-height:0;flex:1;display:flex;align-items:center;justify-content:center;container-type:size;}
 .mgx-playfield .mgx-stage{width:min(100cqw,177.7778cqh)!important;aspect-ratio:16/9;flex:none;}
@@ -8021,14 +8022,8 @@ html.phone-portrait #rotateGate{display:flex;}
 .mgx-shell .mgx-card{box-sizing:border-box;max-height:100%;overscroll-behavior:contain;}
 .mgx-shell:has(.mgx-modal:not([hidden])) .mgx-touch{visibility:hidden;}
 .mgx-shell .mgx-fs{display:none;}
-html.phone-layout:not(.phone-portrait) {
-  --safe-l:max(10px,env(safe-area-inset-left));--safe-r:max(10px,env(safe-area-inset-right));
-  --safe-t:max(8px,env(safe-area-inset-top));--safe-b:max(8px,env(safe-area-inset-bottom));
-  --rail:clamp(104px,16vw,146px);
-}
-html.phone-layout:not(.phone-portrait) #app{height:100dvh;}
-html.phone-layout:not(.phone-portrait) #title{padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);box-sizing:border-box;}
-html.phone-layout:not(.phone-portrait) .title-card{width:min(100%,880px);box-sizing:border-box;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);grid-template-areas:'logo menu' 'blurb menu' 'formula menu' 'music menu' 'save menu';gap:7px 20px;padding:12px 18px;align-items:center;}
+html.phone-layout:not(.stacked-layout) #title{padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);box-sizing:border-box;}
+html.phone-layout:not(.stacked-layout) .title-card{width:min(100%,880px);box-sizing:border-box;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);grid-template-areas:'logo menu' 'blurb menu' 'formula menu' 'music menu' 'save menu';gap:7px 20px;padding:12px 18px;align-items:center;}
 html.phone-layout .title-card .logo{grid-area:logo;gap:0;}
 html.phone-layout .title-blurb{grid-area:blurb;font-size:13px;line-height:1.3;}
 html.phone-layout .title-card .formula-line{grid-area:formula;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:0;font-size:12px;}
@@ -8147,7 +8142,6 @@ html.phone-layout .at-finish-inner{max-height:94%;overflow:auto;}
 @media (max-height:350px) and (orientation:landscape){html.phone-layout .title-card{gap:5px 14px;padding:10px 14px;}html.phone-layout .title-menu{gap:6px;}html.phone-layout .title-menu .btn{min-height:38px;}html.phone-layout .logo-coin canvas{width:32px;height:32px;}html.phone-layout .mgx-dpad{height:108px;width:108px;}html.phone-layout .mgx-ab button{height:47px;width:47px;}html.phone-layout .mgx-pausebtn,html.phone-layout .mgx-shell .mgx-fs{bottom:calc(var(--safe-b) + 111px);}html.phone-layout .at-bottom .at-btn{min-height:36px;}html.phone-layout .at-dialog{bottom:calc(var(--safe-b) + 42px);height:22%;}}
 /* Fit the title on compact landscape screens without requiring an initial scroll. */
 @media (max-height:350px) and (orientation:landscape){
- html.phone-layout:not(.phone-portrait){--rail:clamp(116px,16vw,146px);}
  html.phone-layout .title-card{gap:4px 12px;padding:8px 12px;}
  html.phone-layout .title-blurb{font-size:12px;line-height:1.25;}
  html.phone-layout .title-card .formula-line{font-size:11px;gap:3px;}
@@ -8160,25 +8154,79 @@ html.phone-layout .at-finish-inner{max-height:94%;overflow:auto;}
  html.phone-layout .mgx-dpad{width:var(--rail);height:var(--rail);}
 }
 </style>
-<div id="rotateGate" role="dialog" aria-label="Putar telefon" aria-hidden="true"><div class="rotate-card"><svg width="104" height="78" viewBox="0 0 104 78" aria-hidden="true"><rect x="8" y="5" width="29" height="52" rx="5" fill="none" stroke="#a5b9da" stroke-width="3"/><path d="M45 14 Q75 8 80 27 M72 21 L80 29 87 20" fill="none" stroke="#f5b82e" stroke-width="3"/><rect x="42" y="37" width="55" height="31" rx="5" fill="#14284c" stroke="#f5b82e" stroke-width="3"/><path d="M90 47v10" stroke="#f5b82e" stroke-width="2"/></svg><h2>PUTAR TELEFON</h2><p>TAK BSN direka untuk skrin melintang. Putar telefon 90° untuk bermain dengan paparan dan kawalan yang lebih selesa.</p><button class="btn gold fs-toggle">Skrin penuh</button><p class="fs-note">Jika putaran automatik dikunci, aktifkannya dalam tetapan telefon.</p></div></div><div id="landscapeToast" hidden role="status"></div><script>(function(){
+<div id="fullscreenNotice" role="status" hidden></div>
+<script>
+(() => {
 'use strict';
-const root=document.documentElement, gate=document.getElementById('rotateGate'), notice=document.getElementById('landscapeToast');
-let timer;
-const mobile=()=> (navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches) && Math.min(screen.width,screen.height,innerWidth,innerHeight)<=650;
-const fs=()=>document.fullscreenElement||document.webkitFullscreenElement;
-function say(msg){notice.textContent=msg;notice.hidden=false;clearTimeout(timer);timer=setTimeout(()=>notice.hidden=true,3500);}
-function refresh(){const phone=mobile(), portrait=phone&&innerHeight>innerWidth; root.classList.toggle('phone-layout',phone);root.classList.toggle('phone-portrait',portrait);gate.setAttribute('aria-hidden',String(!portrait));
- if(portrait){const a=window.TAKBSN?.G;if(a){a.keys={};if(a.joy){a.joy.x=0;a.joy.y=0;a.joy.id=null;}const k=document.getElementById('joyKnob');if(k)k.style.transform='';}}
- document.querySelectorAll('.fs-toggle').forEach(b=>{b.setAttribute('aria-label',fs()?'Keluar skrin penuh':'Skrin penuh');if(b.dataset.fsIcon!=='1')b.textContent=fs()?'Keluar skrin penuh':'Skrin penuh';});
-}
-async function toggle(){try{if(fs()){if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)await document.webkitExitFullscreen();}else{const el=document.documentElement;if(el.requestFullscreen)await el.requestFullscreen();else if(el.webkitRequestFullscreen)await el.webkitRequestFullscreen();else {say('Skrin penuh tidak disokong oleh pelayar ini. Putar telefon secara manual.');return;}if(mobile()&&screen.orientation?.lock)try{await screen.orientation.lock('landscape');}catch(e){if(innerHeight>innerWidth)say('Putar telefon secara manual untuk bermain.');}}}catch(e){say('Skrin penuh tidak dapat diaktifkan. Putar telefon secara manual.');}refresh();}
-window.TAKBSNMiniFullscreen=function(){if(fs())return;const el=document.documentElement,request=el.requestFullscreen||el.webkitRequestFullscreen;if(!request){say('Pelayar tidak menyokong skrin penuh automatik. Gunakan mod melintang.');return;}if(navigator.userActivation&&!navigator.userActivation.isActive)return;try{Promise.resolve(request.call(el)).then(async()=>{if(mobile()&&screen.orientation?.lock)try{await screen.orientation.lock('landscape');}catch(_){}refresh();}).catch(()=>say('Tekan butang ⛶ jika skrin penuh tidak dibenarkan.'));}catch(_){say('Tekan butang ⛶ untuk skrin penuh.');}};
-document.addEventListener('click',e=>{if(e.target.closest('.fs-toggle')){e.preventDefault();toggle();}});
-window.addEventListener('resize',refresh);window.addEventListener('orientationchange',refresh);document.addEventListener('fullscreenchange',refresh);document.addEventListener('webkitfullscreenchange',refresh);refresh();
+  const root = document.documentElement;
+  const notice = document.getElementById('fullscreenNotice');
+  const compact = matchMedia('(max-width: 700px), (max-height: 520px) and (max-width: 1100px), (max-width: 1024px) and (orientation: portrait) and (any-pointer: coarse)');
+  const portrait = matchMedia('(orientation: portrait)');
+  const viewport = window.visualViewport;
+  const canFullscreen = !!(
+    (document.fullscreenEnabled && root.requestFullscreen) ||
+    (document.webkitFullscreenEnabled && root.webkitRequestFullscreen)
+  );
+  let noticeTimer;
+  const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+
+  function fitLayout() {
+    root.classList.toggle('phone-layout', compact.matches);
+    root.classList.toggle('stacked-layout', compact.matches && portrait.matches);
+  }
+  function fitKeyboard() {
+    const focused = document.activeElement;
+    const editing = focused?.matches('#panel input:not([type]), #panel input[type="text"], #panel textarea');
+    const keyboardOpen = editing && viewport && viewport.scale === 1 &&
+      root.clientHeight - viewport.height > 80;
+    if (keyboardOpen) {
+      root.style.setProperty('--keyboard-height', viewport.height + 'px');
+      root.style.setProperty('--keyboard-top', viewport.offsetTop + 'px');
+    } else {
+      root.style.removeProperty('--keyboard-height');
+      root.style.removeProperty('--keyboard-top');
+    }
+  }
+  function syncFullscreenButtons() {
+    const label = fullscreenElement() ? 'Keluar skrin penuh' : 'Skrin penuh';
+    document.querySelectorAll('.fs-toggle').forEach(button => {
+      button.setAttribute('aria-label', label);
+      if (button.dataset.fsIcon !== '1') button.textContent = label;
+    });
+  }
+  root.classList.toggle('no-fullscreen', !canFullscreen);
+  document.addEventListener('click', async event => {
+    if (!event.target.closest('.fs-toggle')) return;
+    event.preventDefault();
+    try {
+      if (fullscreenElement()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        await exit.call(document);
+      } else if (canFullscreen) {
+        const request = root.requestFullscreen || root.webkitRequestFullscreen;
+        await request.call(root);
+      }
+    } catch {
+      notice.textContent = 'Skrin penuh tidak dapat diaktifkan.';
+      notice.hidden = false;
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => { notice.hidden = true; }, 3500);
+    }
+    syncFullscreenButtons();
+  });
+  compact.addEventListener('change', fitLayout);
+  portrait.addEventListener('change', fitLayout);
+  viewport?.addEventListener('resize', fitKeyboard);
+  viewport?.addEventListener('scroll', fitKeyboard);
+  document.addEventListener('focusin', fitKeyboard);
+  document.addEventListener('focusout', () => requestAnimationFrame(fitKeyboard));
+  document.addEventListener('fullscreenchange', syncFullscreenButtons);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
+  fitLayout();
+  syncFullscreenButtons();
 })();
 </script>
 <style id="easy-mobile-css">
-html.phone-layout:not(.phone-portrait){--rail:clamp(140px,18vw,158px);}
 html.phone-layout #joy{width:clamp(112px,35dvh,138px);height:clamp(112px,35dvh,138px);border:2px solid #d4b36a;touch-action:none;}
 html.phone-layout #joyKnob{width:50px;height:50px;margin:-25px 0 0 -25px;}
 html.phone-layout #touch{height:148px;}
@@ -8289,5 +8337,233 @@ body [contenteditable]:not([contenteditable="false"]) * {
 })();
 </script>
 
+<style id="responsive-layout">
+/* Keep playable controls inside the visible viewport and clear of cutouts. */
+:root {
+  --screen-height: 100vh;
+  --safe-t: max(8px, env(safe-area-inset-top, 0px));
+  --safe-r: max(12px, env(safe-area-inset-right, 0px));
+  --safe-b: max(8px, env(safe-area-inset-bottom, 0px));
+  --safe-l: max(12px, env(safe-area-inset-left, 0px));
+}
+@supports (height: 100dvh) {
+  :root { --screen-height: 100dvh; }
+}
+#app { height: var(--screen-height); bottom: auto; }
+#title {
+  box-sizing: border-box;
+  place-items: start center;
+  padding: max(16px, var(--safe-t)) max(16px, var(--safe-r))
+           max(16px, var(--safe-b)) max(16px, var(--safe-l));
+}
+#title .title-card { box-sizing: border-box; max-width: 100%; min-width: 0; margin-block: auto; }
+#title .title-menu > .btn { min-width: 0; overflow-wrap: anywhere; }
+#modal {
+  box-sizing: border-box;
+  inset: var(--keyboard-top, 0px) 0 auto;
+  height: var(--keyboard-height, 100%);
+  grid-template-rows: minmax(0, 1fr);
+  padding: max(14px, var(--safe-t)) max(14px, var(--safe-r))
+           max(14px, var(--safe-b)) max(14px, var(--safe-l));
+}
+#panel { box-sizing: border-box; max-width: 100%; min-width: 0; min-height: 0; }
+#panel input:not([type]), #panel input[type="text"], #panel textarea {
+  box-sizing: border-box;
+  max-width: 100%;
+  font-size: max(16px, 1em);
+}
+#dialog { box-sizing: border-box; max-height: calc(var(--screen-height) - var(--safe-t) - var(--safe-b) - 12px); overflow: auto; }
+#dialog .dlg-body, .tracker { overflow-wrap: anywhere; }
+.no-fullscreen .fs-toggle { display: none !important; }
+
+/* Arenas scale proportionally within the grid. Their dialogs use the whole screen. */
+.mgx-host, .by-shell, #at-root { height: var(--screen-height); bottom: auto; }
+html .mgx-shell { height: 100%; padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
+.mgx-playfield .mgx-stage { max-width: 100%; }
+html .mgx-shell > .mgx-modal {
+  position: absolute;
+  padding: max(12px, var(--safe-t)) max(12px, var(--safe-r))
+           max(12px, var(--safe-b)) max(12px, var(--safe-l));
+  align-items: center;
+}
+.mgx-card { min-width: 0; overflow-wrap: anywhere; }
+.mgx-root .mgx-arcade { padding: var(--safe-t) var(--safe-r) max(20px, var(--safe-b)) var(--safe-l); }
+.mgx-root .mgx-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.mgx-root .mgx-tile { min-width: 0; overflow-wrap: anywhere; }
+.by-shell { padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
+.by-shell .by-ctl, .by-shell .by-top { flex-wrap: wrap; }
+.by-shell .by-over { box-sizing: border-box; padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
+
+/* Small windows and landscape phones share rails that grow with their available row. */
+html.phone-layout { --rail: clamp(121px, 17vw, 152px); }
+html.phone-layout .mgx-touch {
+  display: grid;
+  grid-area: 2 / 1 / 3 / -1;
+  grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+  gap: inherit;
+  position: relative;
+  inset: auto;
+  align-items: center;
+  min-height: 0;
+}
+html.phone-layout .mgx-dpad {
+  position: static;
+  grid-column: 1;
+  justify-self: center;
+  width: min(100%, 142px) !important;
+  height: auto !important;
+  grid-template: repeat(3, 40px) / repeat(3, minmax(0, 1fr));
+  gap: 2px !important;
+}
+html.phone-layout .mgx-dpad button { min-width: 0 !important; min-height: 0 !important; }
+html.phone-layout .mgx-right {
+  display: grid;
+  grid-column: 3;
+  gap: 5px;
+  min-width: 0;
+}
+html.phone-layout .mgx-toolbar, html.phone-layout .mgx-ab {
+  position: static;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px !important;
+}
+html.phone-layout .mgx-pausebtn, html.phone-layout .mgx-shell .mgx-fs,
+html.phone-layout .mgx-ab button, html.phone-layout .mgx-ab [data-vb="act"],
+html.phone-layout .mgx-reset-touch {
+  position: static;
+  transform: none;
+}
+html.phone-layout .mgx-ab button {
+  width: auto !important;
+  height: auto !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  max-width: 100%;
+  flex: 1 1 0;
+}
+html.phone-layout .mgx-ab button small { overflow-wrap: anywhere; }
+html.phone-layout .mgx-ab .mgx-control-symbol { font-size: 18px; }
+html.phone-layout .mgx-shell > .mgx-top.on { max-height: calc(var(--screen-height) * .32); }
+.mgx-shell > .mgx-hud:empty, .by-question:empty { display: none; }
+
+/* Stack the controls under the full-width arena when side rails would squeeze it. */
+html.stacked-layout .title-card { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'logo' 'blurb' 'formula' 'menu' 'music' 'save'; gap: 10px; padding: 14px; }
+html.stacked-layout .title-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.stacked-layout .hud-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; }
+html.stacked-layout .hud-stats { max-width: none; }
+html.stacked-layout .hud-stats .stat-row { flex-wrap: wrap; gap: 5px; }
+html.stacked-layout .hud-side { grid-template-columns: auto; gap: 6px; }
+html.stacked-layout .hud-btns { grid-template-columns: repeat(2, minmax(44px, 1fr)); }
+html.stacked-layout .hbtn { min-height: 44px; }
+html.stacked-layout .tracker { box-sizing: border-box; }
+html.stacked-layout #joy { width: 118px !important; height: 118px !important; }
+html.stacked-layout #toasts { width: min(330px, calc(100% - 32px)); top: max(30%, 166px); }
+html.stacked-layout .map-wrap { grid-template-columns: minmax(0, 1fr); }
+html.stacked-layout .mgx-shell {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+html.stacked-layout .mgx-shell > .mgx-top.on { grid-area: 1 / 1; }
+html.stacked-layout .mgx-playfield { grid-area: 2 / 1; }
+html.stacked-layout .mgx-shell > .mgx-hud { grid-area: 3 / 1; }
+html.stacked-layout .mgx-touch {
+  grid-area: 4 / 1;
+  grid-template-columns: minmax(122px, 1fr) minmax(0, 1fr);
+  align-items: center;
+}
+html.stacked-layout .mgx-right { grid-column: 2; justify-self: end; width: min(100%, 166px); }
+html.stacked-layout .mgx-dpad { justify-self: start; }
+html.stacked-layout .mgx-hud { justify-content: center; }
+html.stacked-layout .by-shell {
+  grid-template-columns: minmax(122px, 1fr) minmax(88px, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+}
+html.stacked-layout .by-shell .by-top { grid-area: 1 / 1 / 2 / -1; }
+html.stacked-layout .by-question { grid-area: 2 / 1 / 3 / -1; }
+html.stacked-layout .by-shell .by-arena { grid-area: 3 / 1 / 4 / -1; }
+html.stacked-layout .by-dpad { grid-area: 4 / 1; width: min(100%, 146px); }
+html.stacked-layout .by-actions { grid-area: 4 / 2; justify-self: end; min-width: 88px; }
+html.stacked-layout .by-shell .by-ctl { grid-area: 5 / 1 / 6 / -1; }
+
+/* Keep tutorial navigation reachable while the board and dialogue scroll. */
+html.stacked-layout #at-root { place-items: start center; }
+html.stacked-layout .at-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  padding-bottom: 0;
+  overflow: visible;
+}
+html.stacked-layout .at-top {
+  height: auto;
+  min-height: 44px;
+  flex-wrap: wrap;
+  padding: var(--safe-t) var(--safe-r) 8px var(--safe-l);
+}
+html.stacked-layout .at-brand { font-size: clamp(16px, 4vw, 28px); }
+html.stacked-layout .at-stage, html.stacked-layout .at-tag { font-size: 12px; }
+html.stacked-layout .at-mentor, html.stacked-layout .at-scene.at-solo .at-mentor {
+  top: 58px;
+  height: clamp(90px, 26vw, 170px);
+  width: 40%;
+}
+html.stacked-layout .at-scene.at-solo .at-mentor { left: 30%; }
+html.stacked-layout .at-board, html.stacked-layout .at-scene.at-solo .at-board {
+  position: relative;
+  inset: auto;
+  width: min(calc(100% - 32px), 700px);
+  height: auto;
+  min-height: 0;
+  margin: calc(clamp(90px, 26vw, 170px) + 4px) auto 0;
+  padding: 12px;
+  gap: 8px;
+}
+html.stacked-layout .at-dialog, html.stacked-layout .at-scene.at-solo .at-dialog {
+  position: relative;
+  inset: auto;
+  width: min(calc(100% - 32px), 700px);
+  height: auto;
+  min-height: 0;
+  margin: 10px auto;
+  padding: 16px 12px 12px;
+  font-size: clamp(15px, 3.8vw, 18px);
+}
+html.stacked-layout .at-bottom {
+  position: sticky;
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  margin: auto 0 0;
+  padding: 6px var(--safe-r) var(--safe-b) var(--safe-l);
+  background: #bce7f2;
+  z-index: 2;
+}
+html.stacked-layout .at-bottom .at-btn { flex: 1 0 auto; min-height: 44px; font-size: 13px; }
+html.stacked-layout .at-status { width: 100%; }
+html.stacked-layout .at-finish { position: fixed; padding: 16px; }
+html.stacked-layout .at-finish-inner { width: min(100%, 600px); font-size: 16px; }
+html.stacked-layout .at-finish-inner h2 { font-size: clamp(22px, 6vw, 34px); }
+html.stacked-layout .at-finish-inner button { font-size: 16px; }
+
+@media (min-width: 360px) {
+  html.stacked-layout .hud-btns { grid-template-columns: repeat(3, minmax(44px, 1fr)); }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  html.phone-layout .mgx-dpad { grid-template-rows: repeat(3, 34px); }
+  html.phone-layout .mgx-pausebtn, html.phone-layout .mgx-shell .mgx-fs { height: 36px !important; }
+  html.phone-layout #joy { width: 110px !important; height: 110px !important; }
+  html.phone-layout .hud-side { grid-template-columns: auto; }
+  html.phone-layout #minimap { display: none; }
+}
+@media (any-pointer: coarse) {
+  #title .btn, #panel .btn { min-height: 44px; }
+}
+</style>
 </body>
 </html>
