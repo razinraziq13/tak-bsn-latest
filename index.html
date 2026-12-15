@@ -771,13 +771,6 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
         <button type="button" class="btn" id="tSet">Tetapan</button>
         <button type="button" class="btn" id="tCred">Kredit</button><button type="button" class="btn fs-toggle">Skrin penuh</button><button type="button" class="btn ghost" id="tExit">Keluar Permainan</button>
       </div>
-      <div id="authBar" class="auth-bar">
-        <span id="authStatus" class="auth-status">Mod luar talian (simpanan peranti)</span>
-        <div class="auth-actions">
-          <button type="button" class="btn small gold" id="tAuthBtn">Log Masuk / Daftar</button>
-          <button type="button" class="btn small ghost" id="tLogoutBtn" hidden>Log Keluar</button>
-        </div>
-      </div>
       <button type="button" class="btn small ghost" id="tMusic">♪ Aktifkan muzik</button><p class="title-note" id="saveNote"></p>
     </div>
   </div>
@@ -5485,7 +5478,7 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
     if (!S || G.mode !== 'play' || !G.map) return;
     S.pos = { map: G.map.id, x: Math.round(G.player.x), y: Math.round(G.player.y), dir: G.player.dir };
     if (G.explored) S.explored = Array.from(G.explored).join(''); S.saved = Date.now();
-    const ok=Store.save(SAVE_KEY,S); if(!ok && !G.saveWarning){G.saveWarning=true;toast('Kemajuan tidak dapat disimpan. Semak ruang simpanan atau tetapan pelayar.','red');} if(ok)window.TAKBSN_CLOUD?.queueSync?.(S); return !!ok;
+    const ok=Store.save(SAVE_KEY,S); if(!ok && !G.saveWarning){G.saveWarning=true;toast('Kemajuan tidak dapat disimpan. Semak ruang simpanan atau tetapan pelayar.','red');} return !!ok;
   }
   function refreshTitle() {
     const sv = Store.load(SAVE_KEY), old = Store.load(OLD_SAVE_KEY); $('#tCont').disabled = !sv || !(window.ATAcademy && window.ATAcademy.done());
@@ -5519,7 +5512,7 @@ html.phone-layout #weatherMode{min-height:38px;font-size:12px;padding:5px 8px;}
     $('#nameGo').onclick = go; $('#nameBack').onclick = charFlow; inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
   }
   async function startNew(name, gender, fullName) {
-    S = newState(name, gender); S.fullName=fullName||''; Store.save(SAVE_KEY, S); window.TAKBSN_CLOUD?.queueSync?.(S); enterPlay(); await sleep(400);
+    S = newState(name, gender); S.fullName=fullName||''; Store.save(SAVE_KEY, S); enterPlay(); await sleep(400);
     await Dialog.open([{ n: 'sistem', t: 'Bandar TAK BSN. Petang yang tenang selepas waktu sekolah...' }]);
     Sfx.play('tick');
     await Dialog.open(D.STORY['CERITA-01-mesej']);
@@ -8006,7 +7999,7 @@ $('at-next').onclick=()=>{if(!ready)return;if(index===data.length-1){const missi
 // Prevent underlying game keyboard interactions while tutorial is open.
 window.addEventListener('keydown',e=>{if(root.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}else if(e.key==='Tab'){e.stopImmediatePropagation();}else if(e.target instanceof HTMLButtonElement){e.stopPropagation();}else e.stopImmediatePropagation();},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&audio&&!audio.paused){audio.pause();$('at-pause').textContent='Sambung';$('at-status').textContent='Audio dijeda';}});
-window.ATAcademy={open,sync,done:()=>saved.done,markDone:()=>{saved.done=true;saved.furthest=Math.max(saved.furthest,data.length-1);persist();sync();},isOpen:()=>!root.hidden,syncAudio:()=>{if(audio)audio.muted=!!window.ATVoiceMuted;}};$('at-tutorial').onclick=open;sync();
+window.ATAcademy={open,sync,done:()=>saved.done,isOpen:()=>!root.hidden,syncAudio:()=>{if(audio)audio.muted=!!window.ATVoiceMuted;}};$('at-tutorial').onclick=open;sync();
 })();</script><script>if(window.ATRefreshTitle)window.ATRefreshTitle();</script>
 <style id="phone-landscape-css">/* TAK BSN – susun atur telefon melintang. Data, misi dan aset asal tidak diubah. */
 html,body{overscroll-behavior:none;}
@@ -8293,265 +8286,6 @@ body [contenteditable]:not([contenteditable="false"]) * {
     if(G.TD02){ G.TD02.winText='Tiga bekas berjaya dikeluarkan dan disahkan.'; }
   };
   boot();
-})();
-</script>
-
-<style id="takbsn-auth-style">
-.auth-bar{margin:10px 0 8px;padding:10px 12px;border:2px solid #355a7c;background:#0e1d31;border-radius:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
-.auth-status{font-size:13px;color:#cfe2f7;line-height:1.35}
-.auth-status b{color:#f6d77b}
-.auth-actions{display:flex;gap:8px;align-items:center}
-#authModal{position:fixed;inset:0;z-index:1200;background:rgba(6,13,24,.82);display:grid;place-items:center;padding:16px}
-#authModal[hidden]{display:none}
-.auth-card{width:min(420px,100%);background:#102136;border:3px solid #d3b569;border-radius:12px;padding:18px;color:#f1f5f9;box-shadow:0 18px 44px rgba(0,0,0,.6)}
-.auth-card h2{margin:0 0 6px;font-size:20px;color:#f6d77b}
-.auth-card p{margin:0 0 12px;font-size:13px;color:#cbd5e1;line-height:1.45}
-.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.auth-tabs button.active{border-color:#f6d77b;background:#24456a;color:#f6d77b}
-.auth-field{display:block;margin-bottom:10px}
-.auth-field span{display:block;font-size:12px;color:#cbd5e1;margin-bottom:4px}
-.auth-field input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:2px solid #355a7c;background:#091524;color:#f8fafc;font:inherit;font-size:15px}
-.auth-field input:focus{outline:none;border-color:#f6d77b}
-.auth-err{min-height:18px;font-size:13px;color:#ffadb3;margin:4px 0 10px}
-.auth-foot{display:flex;justify-content:flex-end;gap:8px}
-</style>
-
-<div id="authModal" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
-  <div class="auth-card">
-    <h2 id="authTitle">Akaun Awan TAK BSN</h2>
-    <p>Log masuk dengan emel dan kata laluan untuk menyimpan dan menyambung kemajuan permainan di mana-mana peranti.</p>
-    <div class="auth-tabs">
-      <button type="button" class="btn small active" id="authTabLogin">Log Masuk</button>
-      <button type="button" class="btn small" id="authTabReg">Daftar Baharu</button>
-    </div>
-    <form id="authForm">
-      <label class="auth-field">
-        <span>Emel</span>
-        <input type="email" id="authEmail" required autocomplete="email" placeholder="pelajar@contoh.com">
-      </label>
-      <label class="auth-field">
-        <span>Kata Laluan (min. 6 aksara)</span>
-        <input type="password" id="authPass" required minlength="6" autocomplete="current-password" placeholder="••••••">
-      </label>
-      <div id="authErr" class="auth-err" role="alert"></div>
-      <div class="auth-foot">
-        <button type="button" class="btn small ghost" id="authCancel">Tutup</button>
-        <button type="submit" class="btn small gold" id="authSubmit">Log Masuk</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<script id="takbsn-cloud-auth">
-(() => {
-  'use strict';
-  const SAVE_KEY = 'takbsn_misi_rahsia_v3';
-  const $ = (id) => document.getElementById(id);
-
-  let currentUser = null;
-  let mode = 'login';
-  let syncTimer = null;
-  let syncing = false;
-  let pendingData = null;
-
-  function readLocalSave() {
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  }
-
-  function writeLocalSave(saveData) {
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  function setStatus(html) {
-    const el = $('authStatus');
-    if (el) el.innerHTML = html;
-  }
-
-  function updateBar(syncNote) {
-    const loginBtn = $('tAuthBtn');
-    const logoutBtn = $('tLogoutBtn');
-    if (!loginBtn || !logoutBtn) return;
-    if (currentUser) {
-      loginBtn.hidden = true;
-      logoutBtn.hidden = false;
-      const safeEmail = String(currentUser.email).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      setStatus(`Log masuk: <b>${safeEmail}</b>${syncNote ? ' · ' + syncNote : ''}`);
-    } else {
-      loginBtn.hidden = false;
-      logoutBtn.hidden = true;
-      setStatus('Mod luar talian (simpanan peranti sahaja)');
-    }
-  }
-
-  async function api(url, opts = {}) {
-    const res = await fetch(url, {
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
-      ...opts,
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `Ralat (${res.status})`);
-    return data;
-  }
-
-  async function pushSave(saveData) {
-    if (!currentUser || !saveData) return;
-    if (syncing) {
-      pendingData = saveData;
-      return;
-    }
-    syncing = true;
-    try {
-      const academyDone = !!(window.ATAcademy && window.ATAcademy.done());
-      await api('/api/save', {
-        method: 'PUT',
-        body: JSON.stringify({ saveData, academyDone }),
-      });
-      updateBar('Disimpan ke awan');
-    } catch {
-      updateBar('Akan disegerakkan apabila dalam talian');
-    } finally {
-      syncing = false;
-      if (pendingData) {
-        const next = pendingData;
-        pendingData = null;
-        pushSave(next);
-      }
-    }
-  }
-
-  async function syncOnSignIn() {
-    if (!currentUser) return;
-    updateBar('Menyegerakkan...');
-    try {
-      const cloud = await api('/api/save', { method: 'GET' });
-      const local = readLocalSave();
-      const cloudTs = Number(cloud?.updatedAt || cloud?.saveData?.saved || 0);
-      const localTs = Number(local?.saved || 0);
-
-      if (cloud?.saveData && cloudTs >= localTs) {
-        writeLocalSave(cloud.saveData);
-        if (cloud.academyDone && window.ATAcademy?.markDone) {
-          window.ATAcademy.markDone();
-        }
-        window.ATRefreshTitle?.();
-        updateBar('Simpanan awan dimuatkan');
-      } else if (local) {
-        await pushSave(local);
-      } else {
-        updateBar('Akaun sedia');
-      }
-    } catch {
-      updateBar('Gagal menyegerak simpanan');
-    }
-  }
-
-  function queueSync(saveData) {
-    if (!currentUser) return;
-    const data = saveData || readLocalSave();
-    if (!data) return;
-    clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => pushSave(data), 1500);
-  }
-
-  function setMode(nextMode) {
-    mode = nextMode;
-    const isLogin = mode === 'login';
-    $('authTabLogin').classList.toggle('active', isLogin);
-    $('authTabReg').classList.toggle('active', !isLogin);
-    $('authSubmit').textContent = isLogin ? 'Log Masuk' : 'Daftar & Simpan';
-    $('authPass').setAttribute('autocomplete', isLogin ? 'current-password' : 'new-password');
-    $('authErr').textContent = '';
-  }
-
-  function openModal() {
-    setMode('login');
-    $('authModal').hidden = false;
-    setTimeout(() => $('authEmail')?.focus(), 40);
-  }
-
-  function closeModal() {
-    $('authModal').hidden = true;
-    $('authErr').textContent = '';
-  }
-
-  $('tAuthBtn')?.addEventListener('click', openModal);
-  $('authCancel')?.addEventListener('click', closeModal);
-  $('authTabLogin')?.addEventListener('click', () => setMode('login'));
-  $('authTabReg')?.addEventListener('click', () => setMode('register'));
-
-  $('tLogoutBtn')?.addEventListener('click', async () => {
-    try {
-      await api('/api/auth/logout', { method: 'POST' });
-    } catch { /* ignore */ }
-    currentUser = null;
-    updateBar();
-  });
-
-  $('authForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = $('authEmail').value.trim();
-    const password = $('authPass').value;
-    const errEl = $('authErr');
-    const submitBtn = $('authSubmit');
-    errEl.textContent = '';
-    submitBtn.disabled = true;
-    try {
-      const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
-      const res = await api(endpoint, {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      });
-      currentUser = res.user;
-      closeModal();
-      await syncOnSignIn();
-    } catch (err) {
-      errEl.textContent = err.message || 'Gagal log masuk.';
-    } finally {
-      submitBtn.disabled = false;
-    }
-  });
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && currentUser) {
-      const data = readLocalSave();
-      if (data) pushSave(data);
-    }
-  });
-
-  window.addEventListener('online', () => {
-    if (currentUser) {
-      const data = readLocalSave();
-      if (data) pushSave(data);
-    }
-  });
-
-  window.TAKBSN_CLOUD = {
-    queueSync,
-    syncNow: () => pushSave(readLocalSave()),
-    getUser: () => currentUser,
-  };
-
-  (async () => {
-    try {
-      const res = await api('/api/auth/me', { method: 'GET' });
-      currentUser = res.user || null;
-      updateBar();
-      if (currentUser) await syncOnSignIn();
-    } catch {
-      updateBar();
-    }
-  })();
 })();
 </script>
 
